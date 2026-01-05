@@ -28,13 +28,13 @@ A simple Python application that creates printable grid charts with optional ran
    ```
 2. Run the full application:
    ```bash
-   python main.py
+   python fancy.py
    ```
 
 ### Option 2: Simple Version (no external dependencies)
 1. Run the simple version:
    ```bash
-   python chart_generator_simple.py
+   python main.py
    ```
 
 Both versions provide the same chart generation features, but the simple version saves as PostScript files instead of PNG/JPEG.
@@ -48,7 +48,7 @@ Both versions provide the same chart generation features, but the simple version
 
 ## Usage Steps
 
-1. Choose your version (full with Pillow or simple without dependencies)
+1. Choose your version (fancy with Pillow or simple without dependencies)
 2. Configure your chart settings
 3. Preview the chart to see how it looks
 4. Save the chart for printing
@@ -61,5 +61,5 @@ The default settings create a 10x10 grid with numbers 1-100 randomly placed in e
 
 - Python 3.7+
 - tkinter (included with Python)
-- Pillow (optional - for PNG/JPEG export in main.py)
-- No external dependencies required for chart_generator_simple.py
+- Pillow (optional - for PNG/JPEG export in fancy.py)
+- No external dependencies required for main.py
