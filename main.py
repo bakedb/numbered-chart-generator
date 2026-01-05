@@ -18,6 +18,12 @@ class SimpleChartGenerator:
         self.chart_data = None  # Store chart state for interactive editing
         self.canvas_items = {}  # Store canvas item IDs for updating
         self.fill_color = 'lightblue'  # Default fill color
+        self.enhanced_fill_mode = tk.BooleanVar(value=False)  # Enhanced fill mode toggle
+        self.color_labels = {}  # Store color labels: {color: label}
+        self.available_colors = [
+            'lightblue', 'lightgreen', 'yellow', 'pink', 'lightcoral', 'white',
+            'lightgray', 'orange', 'lightyellow', 'lavender', 'cyan', 'magenta'
+        ]
         
         self.setup_ui()
         
@@ -51,13 +57,18 @@ class SimpleChartGenerator:
         random_check = ttk.Checkbutton(main_frame, text="Randomize Number Placement", variable=self.randomize_numbers)
         random_check.grid(row=5, column=0, columnspan=2, sticky=tk.W, pady=5)
         
+        # Enhanced fill mode
+        enhanced_check = ttk.Checkbutton(main_frame, text="Enhanced Fill Mode", variable=self.enhanced_fill_mode,
+                                        command=self.toggle_enhanced_mode)
+        enhanced_check.grid(row=6, column=0, columnspan=2, sticky=tk.W, pady=5)
+        
         # Generate button
         generate_btn = ttk.Button(main_frame, text="Generate Chart", command=self.generate_chart_window)
-        generate_btn.grid(row=6, column=0, columnspan=2, pady=10)
+        generate_btn.grid(row=7, column=0, columnspan=2, pady=10)
         
         # Load/Save buttons
         button_frame = ttk.Frame(main_frame)
-        button_frame.grid(row=7, column=0, columnspan=2, pady=5)
+        button_frame.grid(row=8, column=0, columnspan=2, pady=5)
         
         load_btn = ttk.Button(button_frame, text="Load Chart", command=self.load_chart)
         load_btn.pack(side=tk.LEFT, padx=5)
@@ -65,20 +76,24 @@ class SimpleChartGenerator:
         save_json_btn = ttk.Button(button_frame, text="Save as JSON", command=self.save_json)
         save_json_btn.pack(side=tk.LEFT, padx=5)
         
-        # Fill color selector
-        color_frame = ttk.Frame(main_frame)
-        color_frame.grid(row=8, column=0, columnspan=2, pady=5)
+        # Fill color selector (basic)
+        self.basic_color_frame = ttk.Frame(main_frame)
+        self.basic_color_frame.grid(row=9, column=0, columnspan=2, pady=5)
         
-        ttk.Label(color_frame, text="Fill Color:").pack(side=tk.LEFT, padx=5)
+        ttk.Label(self.basic_color_frame, text="Fill Color:").pack(side=tk.LEFT, padx=5)
         self.color_var = tk.StringVar(value="lightblue")
         colors = ["lightblue", "lightgreen", "yellow", "pink", "lightcoral", "white"]
-        color_combo = ttk.Combobox(color_frame, textvariable=self.color_var, values=colors, width=15)
-        color_combo.pack(side=tk.LEFT, padx=5)
+        self.color_combo = ttk.Combobox(self.basic_color_frame, textvariable=self.color_var, values=colors, width=15)
+        self.color_combo.pack(side=tk.LEFT, padx=5)
+        
+        # Enhanced fill controls (hidden by default)
+        self.enhanced_frame = ttk.Frame(main_frame)
+        # Don't grid yet - will be shown when enhanced mode is enabled
         
         # Info label
-        info_text = "Creates a printable grid chart with optional random numbers.\nDefault: 10x10 grid with numbers 1-100 randomly placed.\n\nClick squares to fill them, save/load as JSON."
+        info_text = "Creates a printable grid chart with optional random numbers.\nDefault: 10x10 grid with numbers 1-100 randomly placed.\n\nClick squares to fill them, save/load as JSON.\nEnhanced mode adds color labels and hex selector."
         info_label = ttk.Label(main_frame, text=info_text, font=("Arial", 9), foreground="gray")
-        info_label.grid(row=9, column=0, columnspan=2, pady=(20, 0))
+        info_label.grid(row=10, column=0, columnspan=2, pady=(20, 0))
         
     def generate_numbers(self):
         """Generate numbers for the grid"""
@@ -94,6 +109,165 @@ class SimpleChartGenerator:
         
         return numbers
     
+    def toggle_enhanced_mode(self):
+        """Toggle between basic and enhanced fill modes"""
+        if self.enhanced_fill_mode.get():
+            self.show_enhanced_controls()
+        else:
+            self.hide_enhanced_controls()
+    
+    def show_enhanced_controls(self):
+        """Show enhanced fill controls"""
+        self.basic_color_frame.grid_remove()
+        self.enhanced_frame.grid(row=9, column=0, columnspan=2, pady=5)
+        
+        # Clear and recreate enhanced controls
+        for widget in self.enhanced_frame.winfo_children():
+            widget.destroy()
+        
+        # Color selector with more options
+        color_row1 = ttk.Frame(self.enhanced_frame)
+        color_row1.pack(pady=2)
+        
+        ttk.Label(color_row1, text="Quick Colors:").pack(side=tk.LEFT, padx=5)
+        self.enhanced_color_var = tk.StringVar(value="lightblue")
+        self.enhanced_color_combo = ttk.Combobox(color_row1, textvariable=self.enhanced_color_var, 
+                                                values=self.available_colors, width=20)
+        self.enhanced_color_combo.pack(side=tk.LEFT, padx=5)
+        
+        # Hex color input
+        color_row2 = ttk.Frame(self.enhanced_frame)
+        color_row2.pack(pady=2)
+        
+        ttk.Label(color_row2, text="Hex Color:").pack(side=tk.LEFT, padx=5)
+        self.hex_color_var = tk.StringVar(value="#ADD8E6")
+        hex_entry = ttk.Entry(color_row2, textvariable=self.hex_color_var, width=10)
+        hex_entry.pack(side=tk.LEFT, padx=5)
+        
+        apply_hex_btn = ttk.Button(color_row2, text="Apply", command=self.apply_hex_color)
+        apply_hex_btn.pack(side=tk.LEFT, padx=2)
+        
+        # Color label input
+        label_row = ttk.Frame(self.enhanced_frame)
+        label_row.pack(pady=2)
+        
+        ttk.Label(label_row, text="Color Label:").pack(side=tk.LEFT, padx=5)
+        self.color_label_var = tk.StringVar(value="")
+        label_entry = ttk.Entry(label_row, textvariable=self.color_label_var, width=20)
+        label_entry.pack(side=tk.LEFT, padx=5)
+        
+        add_label_btn = ttk.Button(label_row, text="Add Label", command=self.add_color_label)
+        add_label_btn.pack(side=tk.LEFT, padx=2)
+        
+        # Color legend button
+        legend_row = ttk.Frame(self.enhanced_frame)
+        legend_row.pack(pady=5)
+        
+        legend_btn = ttk.Button(legend_row, text="Show Color Legend", command=self.show_color_legend)
+        legend_btn.pack()
+    
+    def hide_enhanced_controls(self):
+        """Hide enhanced fill controls"""
+        self.enhanced_frame.grid_remove()
+        self.basic_color_frame.grid(row=9, column=0, columnspan=2, pady=5)
+    
+    def apply_hex_color(self):
+        """Apply hex color as current fill color"""
+        hex_color = self.hex_color_var.get().strip()
+        if self.is_valid_hex(hex_color):
+            self.enhanced_color_var.set(hex_color)
+            self.color_var.set(hex_color)
+        else:
+            messagebox.showerror("Error", "Invalid hex color format. Use #RRGGBB format.")
+    
+    def is_valid_hex(self, hex_color):
+        """Validate hex color format"""
+        if len(hex_color) != 7 or not hex_color.startswith('#'):
+            return False
+        try:
+            int(hex_color[1:], 16)
+            return True
+        except ValueError:
+            return False
+    
+    def add_color_label(self):
+        """Add label for current color"""
+        color = self.enhanced_color_var.get()
+        label = self.color_label_var.get().strip()
+        
+        if not label:
+            messagebox.showwarning("Warning", "Please enter a label for the color.")
+            return
+        
+        self.color_labels[color] = label
+        messagebox.showinfo("Success", f"Added label '{label}' for color {color}")
+        self.color_label_var.set("")
+    
+    def show_color_legend(self):
+        """Show color legend window"""
+        legend_window = tk.Toplevel(self.root)
+        legend_window.title("Color Legend")
+        legend_window.geometry("400x300")
+        
+        # Title
+        title_label = ttk.Label(legend_window, text="Color Legend", font=("Arial", 14, "bold"))
+        title_label.pack(pady=10)
+        
+        # Legend frame
+        legend_frame = ttk.Frame(legend_window)
+        legend_frame.pack(padx=20, pady=10, fill=tk.BOTH, expand=True)
+        
+        # Create scrollable frame
+        canvas = tk.Canvas(legend_frame)
+        scrollbar = ttk.Scrollbar(legend_frame, orient="vertical", command=canvas.yview)
+        scrollable_frame = ttk.Frame(canvas)
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Display color labels
+        if not self.color_labels:
+            ttk.Label(scrollable_frame, text="No color labels defined yet.").pack(pady=20)
+        else:
+            for color, label in self.color_labels.items():
+                color_frame = ttk.Frame(scrollable_frame)
+                color_frame.pack(pady=5, padx=10, fill=tk.X)
+                
+                # Color preview
+                color_preview = tk.Label(color_frame, width=4, bg=color, relief=tk.RAISED, borderwidth=2)
+                color_preview.pack(side=tk.LEFT, padx=5)
+                
+                # Color name and label
+                info_text = f"{color}: {label}"
+                info_label = ttk.Label(color_frame, text=info_text)
+                info_label.pack(side=tk.LEFT, padx=5)
+                
+                # Remove button
+                remove_btn = ttk.Button(color_frame, text="Remove", 
+                                       command=lambda c=color: self.remove_color_label(c, legend_window))
+                remove_btn.pack(side=tk.RIGHT, padx=5)
+        
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Close button
+        close_btn = ttk.Button(legend_window, text="Close", command=legend_window.destroy)
+        close_btn.pack(pady=10)
+    
+    def remove_color_label(self, color, legend_window):
+        """Remove color label"""
+        if color in self.color_labels:
+            del self.color_labels[color]
+            # Refresh legend
+            for widget in legend_window.winfo_children():
+                widget.destroy()
+            self.show_color_legend()
+    
     def init_chart_data(self, grid_size):
         """Initialize chart data structure"""
         self.chart_data = {
@@ -102,7 +276,9 @@ class SimpleChartGenerator:
             'show_numbers': self.show_numbers.get(),
             'randomize_numbers': self.randomize_numbers.get(),
             'numbers': self.generate_numbers(),
-            'filled_cells': {}  # Dictionary to track filled cells: {(row, col): color}
+            'filled_cells': {},  # Dictionary to track filled cells: {(row, col): color}
+            'color_labels': self.color_labels.copy(),  # Store color labels
+            'enhanced_mode': self.enhanced_fill_mode.get()  # Store mode setting
         }
     
     def on_cell_click(self, event, canvas, row, col, scaled_cell_size):
@@ -113,14 +289,20 @@ class SimpleChartGenerator:
         cell_key = (row, col)
         current_color = self.chart_data['filled_cells'].get(cell_key, 'white')
         
+        # Get current fill color based on mode
+        if self.enhanced_fill_mode.get():
+            new_color = self.enhanced_color_var.get()
+        else:
+            new_color = self.color_var.get()
+        
         # Toggle between white and selected color
         if current_color == 'white':
-            new_color = self.color_var.get()
             self.chart_data['filled_cells'][cell_key] = new_color
+            fill_color = new_color
         else:
             # Remove fill
             del self.chart_data['filled_cells'][cell_key]
-            new_color = 'white'
+            fill_color = 'white'
         
         # Update the specific cell
         margin = 20
@@ -130,7 +312,7 @@ class SimpleChartGenerator:
         # Find and update the rectangle
         item_id = self.canvas_items.get(cell_key)
         if item_id:
-            canvas.itemconfig(item_id, fill=new_color)
+            canvas.itemconfig(item_id, fill=fill_color)
     
     def save_json(self):
         """Save chart as JSON file"""
@@ -176,6 +358,17 @@ class SimpleChartGenerator:
                 self.cell_size_var.set(self.chart_data['cell_size'])
                 self.show_numbers.set(self.chart_data['show_numbers'])
                 self.randomize_numbers.set(self.chart_data['randomize_numbers'])
+                
+                # Load color labels and enhanced mode
+                self.color_labels = self.chart_data.get('color_labels', {})
+                enhanced_mode = self.chart_data.get('enhanced_mode', False)
+                self.enhanced_fill_mode.set(enhanced_mode)
+                
+                # Update UI mode
+                if enhanced_mode:
+                    self.show_enhanced_controls()
+                else:
+                    self.hide_enhanced_controls()
                 
                 # Display the loaded chart
                 self.display_loaded_chart()
